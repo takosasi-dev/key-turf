@@ -153,6 +153,8 @@ func _draw() -> void:
 	var glow_land := -1
 	if ef_reason == Sim.REASON_TIME and ef_age >= 0 and ef_age < B.END_FX_MS:
 		glow_land = ef_winner + 1
+	var cells: Array = []  # 描く陣地のマス [Rect2, 持ち主, 光, マスの番号]
+	var own := {}  # マスの番号 → 今描く持ち主(塗っている途中のマスは前の持ち主)
 	for i in Grid.N:
 		var o := owner_arr[i]
 		var lit := 0.0
@@ -167,8 +169,22 @@ func _draw() -> void:
 				lit = 1.0 - float(since) / B.FILL_FLASH_MS
 		if o == 0:
 			continue
-		var r := cell_rect(i)
-		draw_rect(r, Kit.C_LAND[o - 1])
+		cells.append([cell_rect(i), o, lit, i])
+		own[i] = o
+	var tiles := [Kit.art("land-1"), Kit.art("land-2")]
+	if tiles[0] != null:  # 立体の板が盤へ落とす影(板より先に描くので、隣のマスの上には出ない)。外に出た辺は 1 回だけ数える
+		for c: Array in cells:
+			c.append(_open_sides(own, int(c[3]), int(c[1])))
+			var sr: Rect2 = c[0]
+			_draw_land(tiles[int(c[1]) - 1], Rect2(sr.position + Kit.SHADOW_OFF, sr.size), int(c[4]), Kit.SHADOW)
+	for c: Array in cells:
+		var r: Rect2 = c[0]
+		var o: int = c[1]
+		var lit: float = c[2]
+		if tiles[0] != null:  # 立体の板(v0.4.0)。同じ陣地の隣とは継ぎ目なくつながる。点・斜線の模様と光は下のとおりコードで重ねる
+			_draw_land(tiles[o - 1], r, int(c[4]))
+		else:
+			draw_rect(r, Kit.C_LAND[o - 1])
 		var pc: Color = Color(Kit.C_TRAIL[o - 1], 0.55)
 		if o == 1:
 			draw_circle(r.get_center(), 2.5, pc, true, -1.0, true)
@@ -239,7 +255,17 @@ func _draw() -> void:
 				var k := float(ef_age - w * B.RING_MS / 2) / B.RING_MS
 				if k >= 0.0 and k < 1.0:
 					draw_circle(c, 14.0 + 34.0 * k, Color(Kit.C_TRAIL[p], _flash(0.8 * (1.0 - k))), false, 3.0, true)
-		if p == 0:
+		var piece := Kit.art("head-%d" % (p + 1))
+		if piece != null:  # 立体の駒(v0.4.0。白っぽく描いた絵に今の色を掛ける。絵は頭の 1.6 倍)。墨の縁取りと影
+			var w := size * 1.6
+			var pr := Rect2(c - Vector2(w, w) / 2.0, Vector2(w, w))
+			draw_texture_rect(piece, Rect2(pr.position + Kit.SHADOW_OFF, pr.size), false, Kit.SHADOW)
+			if p == 0:
+				draw_circle(c, size / 2.0 + 2.0, Kit.C_BG, true, -1.0, true)
+			else:
+				draw_rect(Rect2(c - Vector2(size / 2.0 + 2.0, size / 2.0 + 2.0), Vector2(size + 4.0, size + 4.0)), Kit.C_BG)
+			draw_texture_rect(piece, pr, false, col)
+		elif p == 0:
 			draw_circle(c, size / 2.0 + 2.0, Kit.C_BG, true, -1.0, true)
 			draw_circle(c, size / 2.0, col, true, -1.0, true)
 		else:
@@ -303,3 +329,21 @@ func _arrow(at: Vector2, d: int, col: Color) -> void:
 	var v: Vector2 = DIRS[d]
 	var n := Vector2(-v.y, v.x)
 	draw_colored_polygon(PackedVector2Array([at + v * 7.0, at - v * 5.0 + n * 6.0, at - v * 5.0 - n * 6.0]), col)
+
+
+# 陣地のマスの外に出た辺(1 上・2 下・4 左・8 右)。隣が同じ持ち主でない辺と、盤の端(v0.4.0)
+static func _open_sides(own: Dictionary, i: int, o: int) -> int:
+	var bits := 0
+	for k in 4:
+		var n := Grid.step_from(i, [0, 2, 3, 1][k])  # 上・下・左・右
+		if n < 0 or int(own.get(n, 0)) != o:
+			bits |= 1 << k
+	return bits
+
+
+# 4×4 の型(tools/art/pack.py)から、外に出た辺で区画を選んで描く。横は 左の縁・中・右の縁・両方、縦は 上・中・下・上下
+func _draw_land(tex: Texture2D, r: Rect2, open: int, tint: Color = Color.WHITE) -> void:
+	var cell := tex.get_width() / 4.0
+	var cy := 3 if open & 3 == 3 else (0 if open & 1 else (2 if open & 2 else 1))
+	var cx := 3 if open & 12 == 12 else (0 if open & 4 else (2 if open & 8 else 1))
+	draw_texture_rect_region(tex, r, Rect2(cx * cell, cy * cell, cell, cell), tint)

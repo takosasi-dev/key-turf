@@ -203,7 +203,7 @@ try {
 	const s0 = await page.waitState((s) => s.screen === 'gate', 30000);
 	expect(!!s0, `S0 が出る(ページを開いてから ${Date.now() - page.t0} ms。NFR-5)`);
 	const loadedAt = Date.now();
-	expect(s0?.version === 'v0.3.0' || !!process.env.KT_ANY_VERSION, `版: ${s0?.version}`);
+	expect(s0?.version === 'v0.4.0' || !!process.env.KT_ANY_VERSION, `版: ${s0?.version}`);
 	await page.evaluate(`localStorage.setItem('parry-duel/save', '{"version":1,"keep":"me"}')`);
 	await sleep(300);
 	await shot('s0');

@@ -25,12 +25,24 @@ var animate := true
 var now_ms := 0  # 描く時刻(テストが固定できるように持つ)
 var _still_ms := 2600  # 動かさない時に描く時刻
 var _live := Control.new()  # 動く輪だけを描く層
+var _deep: TextureRect = null  # 奥の立体の街区(v0.4.0。絵が無ければ null)
+const DEEP_ALPHA := 0.18  # 手前の盤や陣地と張り合わない濃さ
+const DEEP_SPEED := 6.0  # 左上へ流れる速さ(px/秒)。動きを減らす設定では止める
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_live.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_live.draw.connect(_draw_live)
+	var deep := Kit.art("deep")
+	if deep != null:  # 縦横に繰り返す絵を、マス目と輪の間に薄く敷く
+		_deep = TextureRect.new()
+		_deep.texture = deep
+		_deep.stretch_mode = TextureRect.STRETCH_TILE
+		_deep.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_deep.modulate = Color(1, 1, 1, DEEP_ALPHA)
+		_deep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_deep)
 	add_child(_live)
 
 
@@ -43,6 +55,11 @@ func _now() -> int:
 func _process(_delta: float) -> void:
 	if demo and animate and is_visible_in_tree():
 		_live.queue_redraw()
+	if _deep != null:
+		var n := float(_deep.texture.get_width())
+		var s := float(Time.get_ticks_msec()) / 1000.0 * DEEP_SPEED if animate else 0.0
+		_deep.position = view.position - Vector2(fposmod(s, n), fposmod(s * 0.6, n))
+		_deep.size = view.size + Vector2(n, n)
 
 
 static func _cell_rect(r: Array) -> Rect2:

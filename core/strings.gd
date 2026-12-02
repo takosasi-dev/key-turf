@@ -3,7 +3,7 @@
 extends RefCounted
 
 const NAME := "KeyTurf"
-const VERSION := "v0.3.0"
+const VERSION := "v0.4.0"
 
 # S0(共通 §6)
 const S0_START := "クリックかキーで始める"

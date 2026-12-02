@@ -562,3 +562,24 @@ func test_v030_result_counts_up_and_retry_selected() -> bool:
 	eq(r.shown_wins(), [3, 0], "動きを止めると初めから全部")
 	_done(m)
 	return true
+
+
+# 立体の絵(v0.4.0): 絵があれば背景に奥の街区が入り、絵が無ければ前の図形のまま画面が組めて流れる(二段構え)
+func test_v040_art_and_fallback() -> bool:
+	var saved: Dictionary = Kit._art.duplicate()  # 置き場は消さずに戻す(読んだ絵をテストの途中で手放さない)
+	for with_art: bool in [true, false]:
+		if not with_art:
+			for n: String in ["deep", "land-1", "land-2", "head-1", "head-2"]:
+				Kit._art[n] = null
+		var m := _main()
+		var label := "絵あり" if with_art else "絵なし"
+		ok((m.backdrop._deep != null) == with_art, label + ": 奥の街区")
+		m.backdrop._process(0.016)
+		m.first_match = false
+		kp(m, KEY_X)
+		kp(m, KEY_ENTER)
+		frames(m, 8)
+		ok(m.play != null, label + ": 遊びの画面が組める")
+		_done(m)
+	Kit._art = saved
+	return true

@@ -27,6 +27,18 @@ const C_HEAD := [Color("E6FFFB"), Color("FFF1E0")]
 static var _fonts := {}
 static var _num: Font = null
 static var _pattern := {}  # 模様の 1 マスの絵。p * 1000 + マスの大きさ → Texture2D
+# 立体の絵(v0.4.0。Blender で tools/art/render.py → pack.py が assets/art/ に置く)。無ければ null で、各部品は前の図形で描く。
+static var _art := {}
+# 立体の絵が奥へ落とす影(左上からの光なので右下へずらす)。絵がある時だけ描く
+const SHADOW := Color(0.0, 0.0, 0.02, 0.5)
+const SHADOW_OFF := Vector2(3, 4)
+
+
+static func art(name: String) -> Texture2D:
+	if not _art.has(name):
+		var p := "res://assets/art/%s.png" % name
+		_art[name] = load(p) if ResourceLoader.exists(p) else null
+	return _art[name]
 
 
 static func font(weight: int = 400) -> Font:
